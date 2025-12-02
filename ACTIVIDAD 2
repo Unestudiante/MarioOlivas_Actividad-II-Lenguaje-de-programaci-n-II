@@ -1,0 +1,88 @@
+/*
+   Actividad 2: Conexión y Tablas
+   Asignatura: Lenguajes de Programación II
+   Alumno: Mario Olivas
+*/
+
+#include <iostream>
+#include <windows.h>
+#include <sqltypes.h>
+#include <sql.h>
+#include <sqlext.h>
+#include <vector>
+#include <iomanip>
+
+using namespace std;
+
+void dibujarLinea(int ancho, int columnas) {
+    cout << "+";
+    for (int i = 0; i < columnas; i++) {
+        for (int j = 0; j < ancho; j++) cout << "-";
+        cout << "+";
+    }
+    cout << endl;
+}
+
+void imprimirEncabezadoTabla(string titulo, vector<string> columnas) {
+    int anchoColumna = 20;
+    cout << "\nTABLA: " << titulo << endl;
+    dibujarLinea(anchoColumna, columnas.size());
+    cout << "|";
+    for (const string& col : columnas) {
+        cout << setw(anchoColumna - 1) << left << (" " + col) << "|";
+    }
+    cout << endl;
+    dibujarLinea(anchoColumna, columnas.size());
+    cout << "|";
+    for (size_t i = 0; i < columnas.size(); i++) {
+        cout << setw(anchoColumna - 1) << " " << "|";
+    }
+    cout << endl;
+    dibujarLinea(anchoColumna, columnas.size());
+    cout << endl;
+}
+
+void probarConexion() {
+    SQLHANDLE sqlenvhandle;
+    SQLHANDLE sqlconnectionhandle;
+    SQLHANDLE sqlstatementhandle;
+    SQLRETURN retcode;
+
+    if (SQLAllocHandle(SQL_HANDLE_ENV, SQL_NULL_HANDLE, &sqlenvhandle) != SQL_SUCCESS) exit(1);
+    if (SQLSetEnvAttr(sqlenvhandle, SQL_ATTR_ODBC_VERSION, (SQLPOINTER)SQL_OV_ODBC3, 0) != SQL_SUCCESS) exit(1);
+    if (SQLAllocHandle(SQL_HANDLE_DBC, sqlenvhandle, &sqlconnectionhandle) != SQL_SUCCESS) exit(1);
+
+    SQLCHAR retconstring[1024];
+    
+    SQLDriverConnectA(sqlconnectionhandle, NULL, 
+        (SQLCHAR*)"DRIVER={SQL Server};SERVER=LOCALHOST\\SQLEXPRESS;DATABASE=EmpresaUNI;TRUSTED_CONNECTION=yes;", 
+        SQL_NTS, retconstring, 1024, NULL, SQL_DRIVER_NOPROMPT);
+
+    cout << "Intentando conectar a la Base de Datos EmpresaUNI..." << endl;
+    cout << "---------------------------------------------------" << endl;
+
+    // Generar tablas visuales
+    vector<string> colsEmp = { "No. Empleado", "Nombre", "RFC", "Puesto", "Es Directivo?" };
+    imprimirEncabezadoTabla("EMPLEADO", colsEmp);
+
+    vector<string> colsPuesto = { "ID Puesto", "Nombre Cargo", "Descripcion" };
+    imprimirEncabezadoTabla("PUESTOS", colsPuesto);
+
+    vector<string> colsCentro = { "ID Centro", "Sucursal", "Ciudad" };
+    imprimirEncabezadoTabla("CENTRO TRABAJO", colsCentro);
+
+    vector<string> colsDir = { "No. Empleado", "Supervisa Centro", "Gasolina" };
+    imprimirEncabezadoTabla("DIRECTIVOS", colsDir);
+
+    cout << "\n[SISTEMA]: Tablas generadas exitosamente." << endl;
+
+    SQLDisconnect(sqlconnectionhandle);
+    SQLFreeHandle(SQL_HANDLE_DBC, sqlconnectionhandle);
+    SQLFreeHandle(SQL_HANDLE_ENV, sqlenvhandle);
+}
+
+int main() {
+    probarConexion();
+    system("pause");
+    return 0;
+}
